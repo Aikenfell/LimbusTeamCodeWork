@@ -11,335 +11,224 @@ ID_DB = {}
 for entry in ID_DB_Raw:
     ID_DB[entry["pk"]] = " | ".join(entry["fields"]["lang_en"][::-1]).replace("\n"," ")
 
-def teamCodeDecoder(DataArray):
-    pass
-
 
 def teamCodeDecoder(rawCode):
-    byteString  = gzip.decompress(base64.b64decode(rawCode))
-    stringArray = []
-    for Cbyte in byteString:
-        stringArray.append(Cbyte)
-    # Integer Array Mapping
-    # Yi Sang     Offset 0
-    # Yi Sang     All Data     | [0:8] 8 Values
-    # Yi Sang     ID/Position  | [0:3] 2 Values
-    # Yi Sang     Unknown      | [2:8] 6 Values Default To [65, 103, 65, 65, 65, 65]
-    # Faung       Offset 8
-    # Faung       All Data     | [0:8] 8 Values
-    # Faung       ID/Position  | [0:3] 2 Values
-    # Faung       Unknown      | [2:8] 6 Values Default To [67, 65, 65, 65, 65, 65]
-    # Don Quixote Offset 16
-    # Don Quixote All Data     | [0:8] 8 Values
-    # Don Quixote ID/Position  | [0:3] 2 Values
-    # Don Quixote Unknown      | [2:8] 6 Values Default To [73, 65, 65, 65, 65, 65]
-    # Ryoshu      Offset 24
-    # Ryoshu      All Data     | [0:8] 8 Values
-    # Ryoshu      ID/Position  | [0:3] 2 Values
-    # Ryoshu      Unknown      | [2:8] 6 Values Default To [103, 65, 65, 65, 65, 66]
-    # Mersault    Offset 32
-    # Mersault    All Data     | [0:8] 8 Values
-    # Mersault    ID/Position  | [0:3] 2 Values
-    # Mersault    Unknown      | [2:8] 6 Values Default To [103, 65, 65, 65, 65, 66]
+    firstB64level = base64.b64decode(rawCode)
+    gzipLevel = gzip.decompress(firstB64level)
+    gzipLevelString = format(int.from_bytes(gzipLevel ,byteorder="big") , "032b" )
+    byteString  = base64.b64decode(gzipLevel)
 
-    sinnerOffset = 32
-    test  = stringArray[sinnerOffset+0:sinnerOffset+2]#
-    test2 = stringArray[sinnerOffset+2:sinnerOffset+8]#
-    test3 = stringArray[sinnerOffset+0:sinnerOffset+8]#
-    test4 = stringArray[sinnerOffset+0:sinnerOffset+16]
-    print(test3)
-    # Yi Sang Specifically
+    binBite = format(int.from_bytes(byteString ,byteorder="big") , "032b" )
+    testCheck = binBite[0:12]
+    buffer = 559-len(binBite)
+    bufferString = "0"*(buffer)
+    binBite = bufferString+binBite
+    retString = binBite[0:46] + " " + str(len(binBite))
+    # 00001000000100000000000000000000000000000000001000000000010000000000000000000000000000000000
+    # 1000000000010000000000000000000000000000000000
+    # 1000000000010000000000000000000000000000000000
+    # 1000000000010000000000000000000000000000000000
+    # 1000000000010000000000000000000000000000000000100000000001000000000000000000000000000000000010000000000100000000000000000000000000000000001000000000010000000000000000000000000000000000100000000001000000000000000000000000000000000010000000000100000000000000000000000000000000001000000000010000000000000000000000000000000000
+    SinnerBank = []
+    for sinner in list(range(0,12)):
+        slotBase=sinner*46
+        slotOffset=7
+        identityNum = binBite[slotBase:slotBase+slotOffset]
+        cleanIdentityNum = int(identityNum,2)
+
+        slotBase=slotBase+slotOffset
+        slotOffset=4
+        positionNum = binBite[slotBase:slotBase+slotOffset]
+        cleanPositionNum = int(positionNum,2)
+
+        slotBase=slotBase+slotOffset
+        slotOffset=7
+        egoZayinNum = binBite[slotBase:slotBase+slotOffset]
+        cleanEgoZayinNum = int(egoZayinNum,2)
+
+        slotBase=slotBase+slotOffset
+        slotOffset=7
+        egoTethNum = binBite[slotBase:slotBase+slotOffset]
+        cleanEgoTethNum = int(egoTethNum,2)
+
+        slotBase=slotBase+slotOffset
+        slotOffset=7
+        egoHeNum = binBite[slotBase:slotBase+slotOffset]
+        cleanEgoHeNum = int(egoHeNum,2)
+
+        slotBase=slotBase+slotOffset
+        slotOffset=7
+        egoWawNum = binBite[slotBase:slotBase+slotOffset]
+        cleanEgoWawNum = int(egoWawNum,2)
+
+        slotBase=slotBase+slotOffset
+        slotOffset=7
+        egoAlephNum = binBite[slotBase:slotBase+slotOffset]
+        cleanEgoAlephNum = int(egoAlephNum,2)
+
+        identityBundle = [
+            cleanIdentityNum,
+            cleanPositionNum,
+            cleanEgoZayinNum,
+            cleanEgoTethNum,
+            cleanEgoHeNum,
+            cleanEgoWawNum,
+            cleanEgoAlephNum,                  
+         ]
+        SinnerBank.append(identityBundle)
+        Test = 1
+        # print()
+    checky = SinnerBank[0]
     SinnerNum = 0
-    Offset_01 = (stringArray[0]-65)*4
-    BaseID_01 = stringArray[1]
-    Position = 0
+    return(retString)
 
-    if BaseID_01 < 65+16+SinnerNum:
-        Position = BaseID_01-65
-        BaseID_01 = 0
-    elif BaseID_01 < 103+SinnerNum:
-        Position = BaseID_01-81
-        BaseID_01 = 1
-        if Position > 10:
-            Position = Position - 6
-    elif BaseID_01 < 103+16+SinnerNum:
-        Position = BaseID_01-103
-        BaseID_01 = 2
-    elif BaseID_01 < 119+16+SinnerNum:
-        Position = BaseID_01-119
-        BaseID_01 = 3
-    FullID = Offset_01+BaseID_01
-    Sinner_01 = [Position,FullID]
+def buffer7(inputNum):
+    binaryString = str(bin(inputNum))
+    binaryString = binaryString[2:]
+    padding = 8-len(binaryString)
+    binaryString = ("0"*padding)+binaryString
+    return binaryString
+    pass
 
-    # Faust Specifically
-    SinnerNum = 1
-    Offset_02 = (stringArray[8]-65)
-    BaseID_02 = stringArray[9]
-    Position = 0
+# Only exists cause im too lazy to mod it for just positions
+def buffer3(inputNum):
+    binaryString = str(bin(inputNum))
+    binaryString = binaryString[2:]
+    padding = 4-len(binaryString)
+    binaryString = ("0"*padding)+binaryString
+    return binaryString
+    pass
 
-    if BaseID_02 < 65+16+SinnerNum:
-        Position = (BaseID_02-65)
-        BaseID_02 = 0
-    elif BaseID_02 < 103+SinnerNum:
-        Position = (BaseID_02-65)
-        BaseID_02 = 1
-    elif BaseID_02 < 103+16+SinnerNum:
-        Position = (BaseID_02-65)
-        BaseID_02 = 2
-    elif BaseID_02 < 119+16+SinnerNum:
-        Position = (BaseID_02-65)
-        BaseID_02 = 3
-    FullID = Offset_02
-    if Position > 24:
-        Position = Position-6
-    Position = Position/4
-    Sinner_02 = [Position,math.floor(FullID)]
-
-    # Don Quixote Specifically (Fukin Agony)
-    BaseID_03 = stringArray[16]-69
-    if BaseID_03 >= 30:
-        BaseID_03 = BaseID_03-6
-    Position = 0
-
-    if BaseID_03 < 0:
-        BaseID_03+=69
-    PositionOffset = BaseID_03%4
-    FinalID_03 = (BaseID_03//4)+1
-    match stringArray[17]:
-        case 65:
-            BasePosition = 0
-        case 81:
-            BasePosition = 1
-        case 103:
-            BasePosition = 2
-        case 119:
-            BasePosition = 3
-    Finalposition = (PositionOffset*3)+(BaseID_03%4)+BasePosition
-    Sinner_03 = [Finalposition,FinalID_03]
-
-    # Ryoshu
-    SinnerNum = 0
-    BaseID_04 = stringArray[24]
-    Position_04 = 0
-
-    if BaseID_04 < 65:
-        BaseID_04+=75
-    if BaseID_04 < 65+16:
-        Position_04 = (BaseID_04-65)
-        BaseID_04 = 0
-    elif BaseID_04 < 103:
-        Position_04 = (BaseID_04-81)
-        BaseID_04 = 1
-        if Position_04 > 15:
-            Position_04 = Position_04 - 6
-    elif BaseID_04 < 103+16:
-        Position_04 = (BaseID_04-103)
-        BaseID_04 = 2
-    elif BaseID_04 < 119+16:
-        Position_04 = (BaseID_04-119)
-        BaseID_04 = 3
-    FinalID_04 = ((stringArray[23]-65)*4)+BaseID_04
-    Sinner_04 = [Position_04,FinalID_04]
-
-    # Mersault
-    FinalID_05 = (stringArray[31]-66)+1
-    Offset_05 = stringArray[32]
-    if Offset_05 > 90:
-        Offset_05 -= 6
-    Position_05 = (Offset_05-65)//4
-    Sinner_05 = [Position_05,FinalID_05]
-
-    # Hong Lu
-    BaseID_06 = stringArray[31+8]
-    if BaseID_06 > 90:
-        BaseID_06 -= 6
-    if BaseID_06 < 65:
-        BaseID_06 += 69
-    match stringArray[32+8]:
-        case 65:
-            Offset_06 = 0
-        case 81:
-            Offset_06 = 1
-        case 103:
-            Offset_06 = 2
-        case 119:
-            Offset_06 = 3
-    Position_06 = ((((BaseID_06-69)%4))*4)+(Offset_06)
-    FinalID_06 = (BaseID_06-65)//4
-    Sinner_06 = [Position_06,FinalID_06]
-
-    # Heathcliff
-    BaseID_07 = stringArray[46]
-    Offset_07 = stringArray[47]
-
-    if Offset_07 < 65:
-        Offset_07+=75
-    if Offset_07 < 65+16:
-        Position_07 = (Offset_07-65)
-        Offset_07 = 0
-    elif Offset_07 < 103:
-        Position_07 = (Offset_07-81)
-        Offset_07 = 1
-        if Position_07 > 15:
-            Position_07 = Position_07 - 6
-    elif Offset_07 < 103+16:
-        Position_07 = (Offset_07-103)
-        Offset_07 = 2
-    elif Offset_07 < 119+16:
-        Position_07 = (Offset_07-119)
-        Offset_07 = 3
-    FinalID_07 = ((BaseID_07-65)*4)+Offset_07
-    Sinner_07 = [Position_07,FinalID_07]
+def bitstring_to_bytes(s):
+    v = int(s, 2)
+    b = bytearray()
+    while v:
+        b.append(v & 0xff)
+        v >>= 8
+    return bytes(b[::-1])
 
 
-    # Ishmael
-    FinalID_08 = (stringArray[54]-66)+1
-    Offset_08 = stringArray[55]
-    if Offset_08 > 90:
-        Offset_08 -= 6
-    Position_08 = (Offset_08-65)//4
-    Sinner_08 = [Position_08,FinalID_08]
+def buffer(inputNum,bufferNum):
+    binaryString = str(bin(inputNum))
+    binaryString = binaryString[2:]
+    padding = bufferNum-len(binaryString)
+    binaryString = ("0"*padding)+binaryString
+    return binaryString
 
-    # Rodion
-    BaseID_09 = stringArray[62]
-    Offset_09 = stringArray[63]
+def teamCodeEncoder(sinnerBank):
+    teamCodeRaw = ""
+    for sinner in sinnerBank:
+        identityNum = buffer(sinner[0],8)
+        teamCodeRaw+=identityNum
 
-    if BaseID_09 < 65:
-        BaseID_09+=75
-    if BaseID_09 > 90:
-        BaseID_09 -= 6
+        positionNum = buffer(sinner[1],4)
+        teamCodeRaw+=positionNum
 
-    match stringArray[63]:
-        case 65:
-            Offset_09 = 0
-        case 81:
-            Offset_09 = 1
-        case 103:
-            Offset_09 = 2
-        case 119:
-            Offset_09 = 3
-    Position_09 = Offset_09+(((BaseID_09-65)%4)*4)
-    FinalID_09 = ((BaseID_09-65)//4)
-    Sinner_09 = [Position_09,FinalID_09]
+        egoZayinNum = buffer(sinner[2],7)
+        teamCodeRaw+=egoZayinNum
 
-    # Sinclair
-    BaseID_11 = stringArray[69]
-    Offset_11 = stringArray[70]
+        egoTethNum = buffer(sinner[3],7)
+        teamCodeRaw+=egoTethNum
 
-    if Offset_11 < 65:
-        Offset_11+=75
-    if Offset_11 < 65+16:
-        Position_11 = (Offset_11-65)
-        Offset_11 = 0
-    elif Offset_11 < 103:
-        Position_11 = (Offset_11-81)
-        Offset_11 = 1
-        if Position_11 > 15:
-            Position_11 = Position_11 - 6
-    elif Offset_11 < 103+16:
-        Position_11 = (Offset_11-103)
-        Offset_11 = 2
-    elif Offset_11 < 119+16:
-        Position_11 = (Offset_11-119)
-        Offset_11 = 3
-    FinalID_11 = ((BaseID_11-65)*4)+Offset_11
-    Sinner_11 = [Position_11,FinalID_11]
+        egoHeNum = buffer(sinner[4],7)
+        teamCodeRaw+=egoHeNum
 
-    # Outis
-    FinalID_12 = (stringArray[77]-66)+1
-    Offset_12 = stringArray[78]
-    if Offset_12 > 90:
-        Offset_12 -= 6
-    Position_12 = (Offset_12-65)//4
-    Sinner_12 = [Position_12,FinalID_12]
+        egoWawNum = buffer(sinner[5],7)
+        teamCodeRaw+=egoWawNum
 
-    # Gregor
-    Base_13 = stringArray[85]
-    if Base_13 < 65:
-        Base_13+=75
-    if Base_13 > 90:
-        Base_13 -= 6
+        egoAlephNum = buffer(sinner[6],7)
+        teamCodeRaw+="000000"
 
-    FinalID_13 = ((Base_13-69)//4)+1
-    match stringArray[86]:
-        case 65:
-            Offset_13 = 0
-        case 81:
-            Offset_13 = 1
-        case 103:
-            Offset_13 = 2
-        case 119:
-            Offset_13 = 3
-    if Offset_13 < 65+16:
-        Position_13 = (Base_13-69)%4
-    elif Offset_13 < 103:
-        Position_13 = (Base_13-103)%4
-    elif Offset_13 < 103+16:
-        Position_13 = (Base_13-69)%4
-    elif Offset_13 < 119+16:
-        Position_13 = (Base_13-69)%4
+    bufferLen = 560-len(teamCodeRaw)
+    bufferVal = "0"*bufferLen
+    teamCodeRaw = teamCodeRaw+bufferVal
 
-    Position_13 = (Position_13*4)+Offset_13
-    Sinner_13 = [Position_13,FinalID_13]
+    b64Encoding1 = base64.b64encode(bitstring_to_bytes(teamCodeRaw))
+    gzipping = gzip.compress(b64Encoding1)
+    b64Encoding2 = base64.b64encode(gzipping).decode("UTF-8")
 
-
-    SinnerList = [Sinner_01,Sinner_02,Sinner_03,Sinner_04,
-                  Sinner_05,Sinner_06,Sinner_07,Sinner_08,
-                  Sinner_09,Sinner_11,Sinner_12,Sinner_13
-                #   Sinner_09,Sinner_10,Sinner_11,Sinner_12
-                  ]
-    SinnerString = ""
-    for sinner, datablob in enumerate(SinnerList):
-        SinnerString+= f"Position #{datablob[0]} {ID_DB[10000+datablob[1]+(100*(sinner+1))]} \n"
-    return(SinnerString)
-    return(f"{Sinner_01} {Sinner_02} {Sinner_03} {Sinner_04} {Sinner_05} {Sinner_06} {Sinner_07} {stringArray[0:11]}")
-    return(f"{Sinner_13} {stringArray[69+8+8:74+8+8]}")
+    print(b64Encoding2)
+    return b64Encoding2
 
 if __name__ == "__main__":
-    Pos   = "H4sIAAAAAAAACi3MIQ6AMBBE0VvhKma3UDZQSAUJtSAGQzAkvT4rGPkzebqDxIaeGkWIp1hNI/QGG08sWZNcDavnyYAOhC837aMUvLCyJsjhiDPz9iO0aoP/QvgAUiXNXWAAAAA="
+
+    sinnerBank = [[14,3,1,3,4,5,0],[12,2,1,7,9,0,0],[13,8,1,5,8,9,0],[11,9,1,6,8,9,0],[9,12,1,6,3,8,0],[13,1,1,7,5,8,0],[6,11,5,3,0,0,0],[12,6,9,2,6,5,0],[10,4,9,4,5,8,0],[11,5,1,2,4,8,0],[12,7,1,4,2,6,0],[3,10,2,3,4,9,0]]
+    # teamCodeEncoder(sinnerBank)
+    "H4sIAAAAAAAACiXKsRnAIAiE0cksfjHJR0FhYeEEjOD6nobm4HEMEk0Mg5oEPj/dnVyKGna+LPGf4knFTpmn+9Fm7bYaWuRvelwoZQMsgn1pYAAAAA=="
+    "H4sIAPPBBmoC//N1cSz3BeEQKA3BFUhsIrArKj+EFL3odrmWk2T3qLtH3Y0HAwAUjvTE4AIAAA=="
+    Pos   = "H4sIAPPBBmoC//N1cSz3BeEQKA3BFUhsIrArKj+EFL3odrmWk2T3qLtH3Y0HAwAUjvTE4AIAAA=="
     Pos0  = "H4sIAAAAAAAACnMMdEx3BAInR2cQ5ejq6AmmqSLsaGsLANDKykhgAAAA"
-    Pos1  = "H4sIAAAAAAAACnMMdEx3BAInR2cQ5ejq6AmmKRMOhAg72toCADhLZG9gAAAA"
-    Pos2  = "H4sIAAAAAAAACnMMckx3BAInR2cQ5ejq6AmmAykSTocIO9raAgCzuy+gYAAAAA=="
-    Pos3  = "H4sIAAAAAAAACnMMckx3BAInT2cQ5ejq6AmmA6HCjmQJl0OEHW1tATzKP+hgAAAA"
-    Pos4  = "H4sIAAAAAAAACnMMckx3BAInT2cQ5eha7gmmA6HCjlBhR1KE3aDCjra2AF/KhdpgAAAA"
-    Pos5  = "H4sIAAAAAAAACnMMckx3BAInT2cQ5eha7gmmQ6HCjlBhR4hwIFHCboEQYUdbWwAkD5UoYAAAAA=="
-    Pos6  = "H4sIAAAAAAAACnMMckx3BAInT2cQ5eha7gmmQ6HCoVBhR4hwIFTYEa+wWzpE2NHWFgDRtVCCYAAAAA=="
-    Pos7  = "H4sIAAAAAAAACnMMckx3BAInT2cQ5eha7gmmQ6HCoRBht3SIcCBU2BGq2hGrsBvUEEdbWwAFXD/FYAAAAA=="
-    Pos8  = "H4sIAAAAAAAACnMMckx3BAInT2cQ5eha7gmmQ6HCoRBht3SIcARU2BGq2hEiHIgq7A4VdrS1BQC3M+NPYAAAAA=="
-    Pos9  = "H4sIAAAAAAAACnMMckx3BAInT2cQ5eha7gmmQ6HCoRBht3SIcARUOB2q2hEiHAgVdoQIuwdChB1tbQFqq03AYAAAAA=="
-    Pos10 = "H4sIAAAAAAAACnMMckx3BAInT2cQ5eha7gmmQ6HCoRBht3SIcARUOB0i7B4IEQ6ECjtChaGqHW1tAcv4bzVgAAAA"
-    Pos11 = "H4sIAAAAAAAACnMMckx3BAInT2cQ5eha7gmmQ6HCoRBht3SIcARUOB0i7B4IEU6ECjtChaGGONraAgDqkkY3YAAAAA=="
-    Pos12 = "H4sIAAAAAAAACnMMckx3BAInT2cQ5eha7gmmQ6HCoRBht3SIcARUOB0i7B4IEU6EChdDhD0cIcKOtrYA+Btit2AAAAA="
-    PositionArray = [ Pos ,Pos0 ,Pos1 ,Pos2 ,Pos3 
+    Pos1  = "H4sIAAAAAAAACnMMckx3BAInR2cQ5ejq6AmmA6kh7GhrCwAkyGziYAAAAA=="
+    Pos2  = "H4sIAAAAAAAACnMMdkx3BAInR2cQ5ejq6AmmAykSDoQIO9raAgBgSKCjYAAAAA=="
+    Pos3  = "H4sIAAAAAAAACnMMcUx3BAInR2cQ5ejq6AmmA8kS9oQKB0KEHW1tAWnkrlxgAAAA"
+    Pos4  = "H4sIAAAAAAAACnMMdUx3BAInR2cQ5ejq6AmmA0kSDoEKe0KFAyHCjra2AIzVRfdgAAAA"
+    Pos5  = "H4sIAAAAAAAACnMMc0x3BAInR2cQ5ejq6AmmA4kSdoMKh0CFPaGqAyHCjra2ACIkZTBgAAAA"
+    Pos6  = "H4sIAAAAAAAACnMMd0x3BAInR2cQ5ejq6AmmA/ELh0KE3aDCIVBhT6jqQIiwo60tAJBTShpgAAAA"
+    Pos7  = "H4sIAAAAAAAACnOMcEx3BAInR2cQ5ejq6AmmA7ELh0OFQyHCblDhEKiwJ1R1IETY0dYWAJ++1eJgAAAA"
+    Pos8  = "H4sIAAAAAAAACnOMdEx3BAInR2cQ5ejq6AmmA1GF3cohwuFQ4VCoMFR1CFTYE2pIIETY0dYWAD7sVuZgAAAA"
+    Pos9  = "H4sIAAAAAAAACnOMckx3BAInR2cQ5ejq6AmmA6HC6RBht3KIcDhUOBQqDFUdAhX2hBoSCBF2tLUFAE3hAj9gAAAA"
+    Pos10 = "H4sIAAAAAAAACnNMdEx3BAInR2cQ5ejq6Ammo6DC6RBht3KIcDhUOBQqDFUdAhX2hBoSCBF2tLUFAA+X+eNgAAAA"
+    Pos11 = "H4sIAAAAAAAACnNMckx3BAInR2cQ5eie7gmmo6DC6RBht3KIcDhUOBQq7AgRDoEKe0KEXQMhwo62tgBaURTbYAAAAA=="
+    Pos12 = "H4sIAAAAAAAACnNMdkx3BAKnYmcQ5eie7gmmo6DC6RBht3KIcDhUOBQq7AgRDoEKe0KEXQMhwo62tgBMCQqHYAAAAA=="
+    PositionArray = [  Pos, Pos0 ,Pos1 ,Pos2 ,Pos3 
                      ,Pos4 ,Pos5 ,Pos6 ,Pos7 
                      ,Pos8 ,Pos9 ,Pos10 ,Pos11 
                      ,Pos12]
+    num = 0
     for Position in PositionArray:
-        teamCodeDecoder(Position)
         continue
+        retVal = teamCodeDecoder(Position)
+        print(retVal + " " + str(num))
+        num+=1
+        teamCodeDecoder(Position)
         print(teamCodeDecoder(Position))
     print()
+    Empty = "H4sIAAAAAAAACnMMdEx3BAInR2cQ5ejq6AmmqSLsaGsLANDKykhgAAAA"
+    Stuffed = "H4sIAAAAAAAAChXMMQ6AIAxG4SsxsDL8pSolIdgweYLWeAA9vrB+eXlsDIuGjlyIDBGiWsGW3fHgRD7IX4TJQxbfatesR9lJEUhaX8z4ZE3Gxm6rbr0CSOkHH5vN82AAAAA="
+    Custom = "H4sIAAAAAAAAChXMMQqFQAwA0StZ2FpMYnTzRWQRQWuLCBaWu8f/2g2vGBl7ShsImuwKnuLZEn0lSr4/HlShCT8nR2+NyoFvmgbJmPi8OLJzVf8mqxlg+LH83ui6P0LVX0dgAAAA"
+
     Iden   = "H4sIAAAAAAAACi3MIQ6AMBBE0VvhKma3UDZQSAUJtSAGQzAkvT4rGPkzebqDxIaeGkWIp1hNI/QGG08sWZNcDavnyYAOhC837aMUvLCyJsjhiDPz9iO0aoP/QvgAUiXNXWAAAAA="
-    Iden0  = "H4sIAAAAAAAACnMMdEx3BAInR2cQ5ejq6AmmqSLsaGsLANDKykhgAAAA"
-    Iden1  = "H4sIAAAAAAAACnMMdEx3BAInR2cQ5ejq6AmmKRL2hAo72toCABdY0EJgAAAA"
-    Iden2  = "H4sIAAAAAAAACnMMdEx3BAInR2cQ5ejq6AmmKRL2hQo72toCAJUrCfJgAAAA"
-    Iden3  = "H4sIAAAAAAAACnMMdEx3BAInR2cQ5ejq6AmmKRIOhAo72toCAJl95VZgAAAA"
-    Iden4  = "H4sIAAAAAAAACnMMdEx3BAInR2cQ5ejq6AmmKRIOhQo72toCABsOPOZgAAAA"
-    Iden5  = "H4sIAAAAAAAACnMMdEx3BAInR2cQ5ejq6AmmKRKOhAo72toCANycJuxgAAAA"
-    Iden6  = "H4sIAAAAAAAACnMMdEx3BAInR2cQ5ejq6AmmKRJOhgo72toCAESP4yZgAAAA"
-    Iden7  = "H4sIAAAAAAAACnMMdEx3BAInR2cQ5ejq6AmmKRJOhwo72toCAMb8OpZgAAAA"
-    Iden8  = "H4sIAAAAAAAACnMMdEx3BAInR2cQ5ejq6AmmKRLOhgo72toCAAFuIJxgAAAA"
-    Iden9  = "H4sIAAAAAAAACnMMdEx3BAInR2cQ5ejq6AmmKRLOhwo72toCAIMd+SxgAAAA"
-    Iden10 = "H4sIAAAAAAAACnMMdEx3BAInR2cQ5ejq6AmmKRIuhgo72toCAI9LFYhgAAAA"
-    Iden11 = "H4sIAAAAAAAACnMMdEx3BAInR2cQ5ejq6AmmKRIuhwo72toCAA04zDhgAAAA"
-    Iden12 = "H4sIAAAAAAAACnMMdEx3BAInR2cQ5ejq6AmmKRI2gAo72toCAGE0v8dgAAAA"
-    IdentityArray = [ Iden ,Iden0 ,Iden1 ,Iden2 ,Iden3 
-                     ,Iden4 ,Iden5 ,Iden6 ,Iden7 
-                     ,Iden8 ,Iden9 ,Iden10 ,Iden11 
-                     ,Iden12]
+    # Iden0  = "H4sIAAAAAAAACnMMdEx3BAInR2cQ5ejq6AmmqSLsaGsLANDKykhgAAAA"
+    # Iden1  = "H4sIAAAAAAAACnMMdEx3BAInR2cQ5ejq6AmmKRL2hAo72toCABdY0EJgAAAA"
+    # Iden2  = "H4sIAAAAAAAACnMMdEx3BAInR2cQ5ejq6AmmKRL2hQo72toCAJUrCfJgAAAA"
+    # Iden3  = "H4sIAAAAAAAACnMMdEx3BAInR2cQ5ejq6AmmKRIOhAo72toCAJl95VZgAAAA"
+    # Iden4  = "H4sIAAAAAAAACnMMdEx3BAInR2cQ5ejq6AmmKRIOhQo72toCABsOPOZgAAAA"
+    # Iden5  = "H4sIAAAAAAAACnMMdEx3BAInR2cQ5ejq6AmmKRKOhAo72toCANycJuxgAAAA"
+    # Iden6  = "H4sIAAAAAAAACnMMdEx3BAInR2cQ5ejq6AmmKRJOhgo72toCAESP4yZgAAAA"
+    # Iden7  = "H4sIAAAAAAAACnMMdEx3BAInR2cQ5ejq6AmmKRJOhwo72toCAMb8OpZgAAAA"
+    # Iden8  = "H4sIAAAAAAAACnMMdEx3BAInR2cQ5ejq6AmmKRLOhgo72toCAAFuIJxgAAAA"
+    # Iden9  = "H4sIAAAAAAAACnMMdEx3BAInR2cQ5ejq6AmmKRLOhwo72toCAIMd+SxgAAAA"
+    # Iden10 = "H4sIAAAAAAAACnMMdEx3BAInR2cQ5ejq6AmmKRIuhgo72toCAI9LFYhgAAAA"
+    # Iden11 = "H4sIAAAAAAAACnMMdEx3BAInR2cQ5ejq6AmmKRIuhwo72toCAA04zDhgAAAA"
+    # Iden12 = "H4sIAAAAAAAACnMMdEx3BAInR2cQ5ejq6AmmKRI2gAo72toCAGE0v8dgAAAA"
+
+    Iden0   = "H4sIAAAAAAAACnMMdEx3BAInR2cQ5ejq6AmmqSLsaGsLANDKykhgAAAA"
+    Iden1   = "H4sIAAAAAAAACnNMd0x3BAInR2cQ5ejq6AmmA6kh7GhrCwC3wTlsYAAAAA=="
+    Iden2   = "H4sIAAAAAAAACnMsd0x3BAInR2cQ5ejq6AmmA6kh7GhrCwAyxKy8YAAAAA=="
+    Iden3   = "H4sIAAAAAAAACnNydEx3BAInR2cQ5ejq6AmmA6kh7GhrCwBSXyUiYAAAAA=="
+    Iden4   = "H4sIAAAAAAAACnMKdEx3BAInR2cQ5ejq6AmmqSLsaGsLANdasPJgAAAA"
+    Iden5   = "H4sIAAAAAAAACnNKd0x3BAInR2cQ5ejq6AmmA6kh7GhrCwCwUUPWYAAAAA=="
+    Iden6   = "H4sIAAAAAAAACnMqd0x3BAInR2cQ5ejq6AmmA6kh7GhrCwA1VNYGYAAAAA=="
+    Iden7   = "H4sIAAAAAAAACnN2dEx3BAInR2cQ5ejq6AmmA6kh7GhrCwCQ0iP9YAAAAA=="
+    Iden8   = "H4sIAAAAAAAACnMOdEx3BAInR2cQ5ejq6AmmqSLsaGsLABXXti1gAAAA"
+    Iden9   = "H4sIAAAAAAAACnNOd0x3BAInR2cQ5ejq6AmmA6kh7GhrCwBy3EUJYAAAAA=="
+    Iden10  = "H4sIAAAAAAAACnMud0x3BAInR2cQ5ejq6AmmA6kh7GhrCwD32dDZYAAAAA=="
+    Iden11  = "H4sIAAAAAAAACnNxdEx3BAInR2cQ5ejq6AmmA6kh7GhrCwAdeaGNYAAAAA=="
+    Iden12  = "H4sIAAAAAAAACnMJdEx3BAInR2cQ5ejq6AmmqSLsaGsLAJh8NF1gAAAA"
+    Iden13  = "H4sIAAAAAAAACnNJd0x3BAInR2cQ5ejq6AmmA6kh7GhrCwD/d8d5YAAAAA=="
+    # IdentityArray = [  Iden0 ,Iden1 ,Iden2 ,Iden3 
+    #                  ,Iden4 ,Iden5 
+    #                   ,Iden6 ,Iden7 
+    #                  ,Iden8 ,Iden9 ,Iden10 ,Iden11 
+    #                   ,Iden12
+    # ]
+    IdentityArray = [  Empty, Custom, Stuffed ]
+    num = 0
     for Identity in IdentityArray:
         # continue
-        teamCodeDecoder(Identity)
+        retVal = teamCodeDecoder(Identity)
+        print(retVal + " " + str(num))
+        num+=1
         # print(teamCodeDecoder(Identity))
     Test = "H4sIAAAAAAAACnMMdEx3BAInR2cQ5ejq6AmmqSLsaGsLANDKykhgAAAA"
     # print(teamCodeDecoder(Test))
